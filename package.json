@@ -1,0 +1,11 @@
+{
+  "name": "ruochu-power",
+  "version": "1.0.0",
+  "description": "若初电力电子与开关电源实时沙盒：Buck / Boost / Buck-Boost / 单相 H 桥 SPWM 逆变器离散状态空间求解器、CCM/DCM 自动识别与导通路径可视化",
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

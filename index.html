@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="若初电力电子与开关电源实时沙盒：Buck / Boost / Buck-Boost / 单相 H 桥 SPWM 逆变器离散状态空间求解器，实时可视化导通路径、CCM/DCM 判别、电感电流与输出纹波。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23081220'/%3E%3Cpath d='M36 10L18 35h13l-3 19 18-25H33l3-19z' fill='%23fbbf24'/%3E%3C/svg%3E" />
+  <title>若初电力电子与开关电源实时沙盒 · Ruochu Power</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">PWR</div>
+      <div>
+        <h1>若初电力电子与开关电源实时沙盒</h1>
+        <p>Buck / Boost / Buck-Boost / H 桥 SPWM · 离散状态空间 · CCM/DCM 自动识别</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-toggle" class="btn btn-primary" type="button">暂停</button>
+      <button id="btn-reset" class="btn" type="button">复位参数</button>
+      <button id="btn-csv" class="btn" type="button">导出 CSV</button>
+      <button id="btn-png" class="btn" type="button">导出 PNG</button>
+      <button id="btn-to-ctrl" class="btn btn-handoff" type="button">送入 PID 闭环 ↗</button>
+      <button id="btn-to-spice" class="btn btn-handoff" type="button">送入 SPICE 分析 ↗</button>
+    </div>
+  </header>
+
+  <section class="metrics">
+    <div class="metric">
+      <span id="lbl-vout">输出电压均值 Vout</span>
+      <b id="m-vout">0.00 V</b>
+      <small id="m-vout-sub">理想值 —</small>
+    </div>
+    <div class="metric">
+      <span id="lbl-ripple">输出纹波 ΔVpp</span>
+      <b id="m-ripple">0.0 mV</b>
+      <small id="m-ripple-sub">纹波率 0.00%</small>
+    </div>
+    <div class="metric">
+      <span>电感电流与导通模式</span>
+      <b id="m-mode" class="mode-ccm">CCM 连续</b>
+      <small id="m-il-sub">ILavg = 0.00 A · ΔIL = 0.00 A</small>
+    </div>
+    <div class="metric">
+      <span>变换效率 η / LC 谐振</span>
+      <b id="m-eff">0.0%</b>
+      <small id="m-eff-sub">Pout = 0.0 W · fLC = 0 Hz</small>
+    </div>
+  </section>
+
+  <main class="layout">
+    <aside class="card stack">
+      <div>
+        <div class="sec-title">电力电子拓扑选择</div>
+        <div class="chip-grid" id="topo-list"></div>
+      </div>
+
+      <div>
+        <div class="sec-title">典型工况预设</div>
+        <div class="chip-row" id="preset-list"></div>
+      </div>
+
+      <div class="stack">
+        <div class="sec-title">电路与开关参数（实时求解）</div>
+        <div class="stack" id="param-sliders"></div>
+      </div>
+
+      <div class="stack">
+        <div class="sec-title">示波器通道叠加</div>
+        <div class="chip-row">
+          <button id="btn-ch-pwm" class="chip active" type="button">PWM 门极</button>
+          <button id="btn-ch-vsw" class="chip" type="button">开关节点 Vsw</button>
+        </div>
+      </div>
+
+      <p class="hint">
+        绿色高亮表示开关管（或 Q1+Q4）导通储能，琥珀色高亮表示续流二极管导通释能；减小电感 L 或增大负载电阻 R 可实时触发 <strong>DCM 断续模式</strong>。
+      </p>
+    </aside>
+
+    <section class="stage-wrap">
+      <div class="card stack">
+        <div class="scene-banner">
+          <div>
+            <strong id="scene-title">Buck 降压</strong>
+            <span id="scene-sub"> · 串联开关管 + 续流二极管 + LC 低通滤波</span>
+          </div>
+          <span id="sim-meta">fsw = 50 kHz · D = 50%</span>
+        </div>
+
+        <div class="canvas-box">
+          <canvas id="topo-canvas" width="900" height="400"></canvas>
+        </div>
+
+        <div class="legend">
+          <span><i class="dot dot-sw"></i>开关管导通路径</span>
+          <span><i class="dot dot-diode"></i>二极管续流路径 / iL</span>
+          <span><i class="dot dot-vo"></i>输出滤波与 Vo(t)</span>
+          <span><i class="dot dot-vsw"></i>开关节点 Vsw / 反向桥臂</span>
+        </div>
+      </div>
+
+      <div class="sub-panels">
+        <div class="sub-card">
+          <div class="panel-head">
+            <div class="sec-title">多通道实时开关示波器</div>
+            <span id="scope-meta" class="panel-meta">3 个开关周期</span>
+          </div>
+          <canvas id="scope-canvas" width="540" height="205"></canvas>
+        </div>
+        <div class="sub-card">
+          <div class="panel-head">
+            <div class="sec-title" id="detail-title">AC 耦合输出纹波放大</div>
+            <span id="detail-meta" class="panel-meta">—</span>
+          </div>
+          <canvas id="detail-canvas" width="360" height="205"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
