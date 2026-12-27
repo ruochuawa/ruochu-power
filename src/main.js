@@ -233,7 +233,7 @@ $('btn-to-ctrl').addEventListener('click', () => {
   const topo = getTopologyById(state.topoId);
   const lcHz = Math.round(state.result.metrics.lcResonantHz);
   const url = buildLabUrl('ruochu-ctrl', {
-    from: 'dsp',
+    from: 'power',
     filterFc: lcHz,
     filterOrder: 2,
     filterType: 'lowpass',
@@ -247,7 +247,7 @@ $('btn-to-spice').addEventListener('click', () => {
   const topo = getTopologyById(state.topoId);
   const freqHz = Math.round(state.result.params.fsw * 1000);
   const url = buildLabUrl('ruochu-spice', {
-    from: 'logic',
+    from: 'power',
     circuit: 'rc-lowpass',
     freq: freqHz,
     label: `${topo.name} 开关激励 (${state.result.params.fsw} kHz)`,
